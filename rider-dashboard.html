@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SwiftRide — Rider App</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--card:#1c2128;--border:#30363d;--accent:#00e676;--accent2:#ffcc00;--orange:#ff5c00;--text:#e6edf3;--muted:#7d8590;--red:#f85149;--blue:#388bfd;--radius:14px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--accent);border-radius:2px}
+/* LOGIN SCREEN */
+.login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 0%,rgba(0,230,118,.08) 0%,transparent 60%)}
+.login-card{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:48px 40px;width:100%;max-width:440px;animation:fadeUp .6s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.login-logo{font-family:'Bebas Neue',cursive;font-size:32px;color:var(--accent);letter-spacing:2px;margin-bottom:4px}
+.login-logo span{color:var(--accent2)}
+.login-sub{font-size:14px;color:var(--muted);margin-bottom:36px}
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px}
+.form-input{width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:12px 16px;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .2s}
+.form-input:focus{border-color:var(--accent)}.form-input::placeholder{color:var(--muted)}
+select.form-input option{background:var(--card)}
+.btn-login{width:100%;padding:14px;background:var(--accent);color:#000;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:16px;font-weight:700;cursor:pointer;transition:all .2s;margin-top:8px}
+.btn-login:hover{background:#00ff87}
+.login-links{display:flex;justify-content:space-between;margin-top:20px;font-size:13px}
+.login-links a{color:var(--accent);text-decoration:none}
+.error-msg{color:var(--red);font-size:13px;margin-top:8px}
+.rider-select-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.rider-opt{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border:2px solid var(--border);border-radius:10px;cursor:pointer;transition:all .2s}
+.rider-opt:hover{border-color:var(--accent)}.rider-opt.selected{border-color:var(--accent);background:rgba(0,230,118,.06)}
+.ro-avatar{width:36px;height:36px;border-radius:50%;background:rgba(0,230,118,.15);display:flex;align-items:center;justify-content:center;font-size:18px}
+.ro-name{font-weight:600;font-size:14px}.ro-detail{font-size:12px;color:var(--muted)}
+/* APP LAYOUT */
+.app{display:none;flex-direction:column;min-height:100vh}
+.app.visible{display:flex}
+/* TOP BAR */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.tb-left{display:flex;align-items:center;gap:12px}
+.tb-logo{font-family:'Bebas Neue',cursive;font-size:22px;color:var(--accent);letter-spacing:2px}
+.tb-rider{font-size:14px;font-weight:600;color:var(--text)}
+.tb-right{display:flex;align-items:center;gap:12px}
+.status-toggle{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:50px;padding:7px 14px}
+.toggle-label{font-size:13px;font-weight:600}
+.toggle-sw{width:44px;height:24px;background:var(--border);border-radius:12px;position:relative;cursor:pointer;transition:background .3s}
+.toggle-sw.on{background:var(--accent)}
+.toggle-knob{width:18px;height:18px;background:#fff;border-radius:50%;position:absolute;top:3px;left:3px;transition:transform .3s}
+.toggle-sw.on .toggle-knob{transform:translateX(20px)}
+.logout-btn{background:var(--card);border:1px solid var(--border);color:var(--muted);padding:7px 14px;border-radius:50px;font-size:13px;cursor:pointer;transition:all .2s}
+.logout-btn:hover{border-color:var(--red);color:var(--red)}
+/* TABS */
+.tabs{display:flex;border-bottom:1px solid var(--border);background:var(--surface);padding:0 24px}
+.tab{padding:14px 20px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s}
+.tab:hover{color:var(--text)}.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+/* CONTENT */
+.content{flex:1;padding:24px;max-width:900px;margin:0 auto;width:100%}
+/* STAT CARDS */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.sc-icon{font-size:22px;margin-bottom:10px}
+.sc-val{font-family:'Bebas Neue',cursive;font-size:32px;letter-spacing:1px;line-height:1;margin-bottom:4px}
+.sc-lbl{font-size:12px;color:var(--muted)}
+/* SECTION CARD */
+.section-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px}
+.card-header{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.ch-title{font-family:'Space Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--muted)}
+.badge{padding:4px 12px;border-radius:50px;font-size:12px;font-weight:700}
+.badge-green{background:rgba(0,230,118,.12);color:var(--accent);border:1px solid rgba(0,230,118,.3)}
+.badge-yellow{background:rgba(255,204,0,.12);color:var(--accent2);border:1px solid rgba(255,204,0,.3)}
+.badge-blue{background:rgba(56,139,253,.12);color:var(--blue);border:1px solid rgba(56,139,253,.3)}
+.badge-red{background:rgba(248,81,73,.12);color:var(--red);border:1px solid rgba(248,81,73,.3)}
+/* ACTIVE ORDER */
+.active-delivery{padding:22px}
+.route-display{display:flex;align-items:center;gap:8px;margin-bottom:20px}
+.route-pt{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.route-pt.pickup{background:rgba(255,204,0,.15);border:2px solid var(--accent2)}
+.route-pt.drop{background:rgba(0,230,118,.15);border:2px solid var(--accent)}
+.route-dash{flex:1;height:2px;border-top:2px dashed var(--border);position:relative}
+.route-dash::after{content:'🏍️';position:absolute;top:-14px;left:40%;font-size:18px;animation:ride 3s ease-in-out infinite alternate}
+@keyframes ride{from{left:20%}to{left:60%}}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.info-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px}
+.ib-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.ib-val{font-size:14px;font-weight:600}.ib-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.action-row{display:flex;gap:10px;flex-wrap:wrap}
+.action-btn{flex:1;min-width:100px;padding:12px;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;border:1px solid}
+.action-btn.primary{background:var(--accent);color:#000;border-color:var(--accent)}.action-btn.primary:hover{background:#00ff87}
+.action-btn.secondary{background:transparent;color:var(--text);border-color:var(--border)}.action-btn.secondary:hover{border-color:var(--accent);color:var(--accent)}
+.action-btn.danger{background:transparent;color:var(--red);border-color:rgba(248,81,73,.3)}.action-btn.danger:hover{background:rgba(248,81,73,.1)}
+/* ORDER QUEUE */
+.order-item{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;cursor:pointer;transition:background .2s}
+.order-item:last-child{border-bottom:none}.order-item:hover{background:rgba(255,255,255,.02)}
+.oi-num{font-family:'Space Mono',monospace;font-size:12px;color:var(--accent);font-weight:700;background:rgba(0,230,118,.08);border:1px solid rgba(0,230,118,.2);padding:4px 8px;border-radius:6px;flex-shrink:0}
+.oi-info{flex:1}
+.oi-rest{font-weight:600;font-size:14px}.oi-addr{font-size:12px;color:var(--muted);margin-top:2px}
+.oi-right{text-align:right;flex-shrink:0}
+.oi-earn{font-family:'Bebas Neue';font-size:22px;color:var(--accent)}.oi-dist{font-size:12px;color:var(--muted)}
+/* HISTORY */
+.hist-item{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.hist-item:last-child{border-bottom:none}
+.hi-left{}.hi-id{font-family:'Space Mono';font-size:12px;color:var(--muted)}.hi-rest{font-weight:600;font-size:14px}.hi-addr{font-size:12px;color:var(--muted);margin-top:2px}
+.hi-right{text-align:right}
+.hi-earn{font-family:'Bebas Neue';font-size:22px;color:var(--accent)}.hi-time{font-size:12px;color:var(--muted)}
+/* EARNINGS CHART */
+.chart-area{padding:18px 22px}
+.bar-row-h{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.bar-day{width:36px;font-size:12px;color:var(--muted);flex-shrink:0;text-align:right}
+.bar-track{flex:1;height:28px;background:var(--surface);border-radius:6px;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px;display:flex;align-items:center;padding-left:10px;font-size:12px;font-weight:700;transition:width .8s ease}
+/* PROFILE */
+.profile-section{padding:22px}
+.prof-header{display:flex;gap:16px;align-items:center;margin-bottom:20px}
+.prof-avatar{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#00b248);display:flex;align-items:center;justify-content:center;font-size:28px;border:3px solid var(--border)}
+.prof-name{font-size:20px;font-weight:700}.prof-id{font-size:12px;color:var(--muted);font-family:'Space Mono'}
+.rating-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(255,204,0,.12);border:1px solid rgba(255,204,0,.3);color:var(--accent2);padding:4px 10px;border-radius:50px;font-size:13px;font-weight:700;margin-top:4px}
+.prof-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.ps-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+.ps-val{font-family:'Bebas Neue';font-size:26px}.ps-lbl{font-size:11px;color:var(--muted)}
+.vehicle-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;display:flex;justify-content:space-between;align-items:center}
+.vb-name{font-weight:600;font-size:14px}.vb-plate{font-family:'Space Mono';font-size:13px;color:var(--muted);margin-top:2px}
+/* ORDER ALERT */
+.alert-overlay{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.8);backdrop-filter:blur(4px);align-items:center;justify-content:center}
+.alert-overlay.show{display:flex}
+.alert-card{background:var(--card);border:2px solid var(--accent);border-radius:24px;padding:36px;max-width:400px;width:90%;text-align:center;box-shadow:0 0 60px rgba(0,230,118,.2);animation:alertIn .3s ease}
+@keyframes alertIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+.alert-icon{font-size:60px;animation:bounce .6s ease infinite alternate;margin-bottom:12px}
+@keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+.alert-title{font-family:'Bebas Neue';font-size:36px;color:var(--accent);margin-bottom:4px}
+.alert-sub{color:var(--muted);font-size:14px;margin-bottom:20px}
+.alert-details{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:20px;text-align:left}
+.adr{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;border-bottom:1px solid var(--border)}
+.adr:last-child{border-bottom:none}.adr-l{color:var(--muted)}.adr-v{font-weight:600}.adr-v.g{color:var(--accent)}
+.timer-bar{height:4px;background:var(--border);border-radius:2px;margin-bottom:20px;overflow:hidden}
+.timer-fill{height:100%;background:var(--accent);border-radius:2px;animation:timerAnim 30s linear forwards}
+@keyframes timerAnim{from{width:100%}to{width:0%}}
+.alert-btns{display:flex;gap:10px}
+.btn-accept{flex:2;padding:14px;background:var(--accent);color:#000;border:none;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;font-family:'DM Sans';transition:all .2s}
+.btn-accept:hover{background:#00ff87}
+.btn-reject{flex:1;padding:14px;background:transparent;color:var(--red);border:1px solid rgba(248,81,73,.3);border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans';transition:all .2s}
+.btn-reject:hover{background:rgba(248,81,73,.1)}
+/* TOAST */
+.toast{position:fixed;top:20px;right:20px;z-index:999;padding:13px 20px;border-radius:10px;font-weight:600;font-size:14px;transform:translateY(-16px);opacity:0;transition:all .3s;pointer-events:none;max-width:300px;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{background:var(--accent);color:#000}.toast.warning{background:var(--accent2);color:#000}.toast.info{background:var(--blue);color:#fff}.toast.error{background:var(--red);color:#fff}
+.empty-state{text-align:center;padding:48px 20px;color:var(--muted)}
+.empty-state .icon{font-size:40px;margin-bottom:12px}
+@media(max-width:640px){.stats-grid{grid-template-columns:1fr 1fr}.info-grid{grid-template-columns:1fr}.content{padding:16px}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">Swift<span>Ride</span></div>
+    <div class="login-sub">Rider App — Sign in to start delivering</div>
+    <div class="form-group">
+      <label class="form-label">Select Your Rider Profile</label>
+      <div class="rider-select-list" id="riderSelectList"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">PIN Code</label>
+      <input class="form-input" type="password" id="pinInput" placeholder="Enter your PIN (use 1234)" maxlength="6">
+    </div>
+    <div class="error-msg" id="loginErr"></div>
+    <button class="btn-login" onclick="doLogin()">Sign In as Rider →</button>
+    <div class="login-links">
+      <a href="index.html">← Customer App</a>
+      <a href="admin-dashboard.html">Admin Panel →</a>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app" id="app">
+  <div class="topbar">
+    <div class="tb-left">
+      <div class="tb-logo">SR</div>
+      <div class="tb-rider" id="tbRiderName">—</div>
+    </div>
+    <div class="tb-right">
+      <div class="status-toggle">
+        <span class="toggle-label" id="statusLabel">Online</span>
+        <div class="toggle-sw on" id="toggleSw" onclick="toggleOnline()"><div class="toggle-knob"></div></div>
+      </div>
+      <button class="logout-btn" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('dashboard',this)">📦 Dashboard</div>
+    <div class="tab" onclick="switchTab('available',this)">🔔 Available <span id="availBadgeTab" style="background:rgba(255,92,0,.2);color:var(--orange);padding:2px 7px;border-radius:50px;font-size:11px;margin-left:4px">0</span></div>
+    <div class="tab" onclick="switchTab('history',this)">📋 History</div>
+    <div class="tab" onclick="switchTab('profile',this)">👤 Profile</div>
+  </div>
+
+  <div class="content">
+    <div id="tabDashboard"></div>
+    <div id="tabAvailable" style="display:none"></div>
+    <div id="tabHistory" style="display:none"></div>
+    <div id="tabProfile" style="display:none"></div>
+  </div>
+</div>
+
+<!-- INCOMING ALERT -->
+<div class="alert-overlay" id="alertOverlay">
+  <div class="alert-card">
+    <div class="alert-icon">📦</div>
+    <div class="alert-title">NEW ORDER!</div>
+    <div class="alert-sub">A delivery request is waiting for you</div>
+    <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+    <div class="alert-details" id="alertDetails"></div>
+    <div class="alert-btns">
+      <button class="btn-accept" onclick="acceptOrder()">✓ Accept Order</button>
+      <button class="btn-reject" onclick="rejectOrder()">✕ Skip</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DB LAYER =====
+const DB={
+  get(k){try{return JSON.parse(localStorage.getItem('sr_'+k))}catch{return null}},
+  set(k,v){localStorage.setItem('sr_'+k,JSON.stringify(v))},
+  del(k){localStorage.removeItem('sr_'+k)},
+  getOrders(){return this.get('orders')||[]},
+  setOrders(o){this.set('orders',o)},
+  updateOrder(id,u){const a=this.getOrders();const i=a.findIndex(x=>x.id===id);if(i>-1){a[i]={...a[i],...u};this.setOrders(a);return a[i]}return null},
+  getRiders(){const r=this.get('riders');if(!r||r.length===0){const s=seedRiders();this.set('riders',s);return s}return r},
+  updateRider(id,u){const a=this.getRiders();const i=a.findIndex(x=>x.id===id);if(i>-1){a[i]={...a[i],...u};this.set('riders',a);return a[i]}return null},
+  getRiderSession(){return this.get('rider_session')},
+  setRiderSession(r){this.set('rider_session',r)},
+  clearRiderSession(){this.del('rider_session')}
+};
+
+function seedRiders(){
+  return[
+    {id:'R001',name:'Marco Reyes',phone:'09171234567',vehicle:'Honda PCX 160',plate:'ABC-1234',zone:'Downtown',status:'online',rating:4.92,totalTrips:847,totalEarnings:42350,online:true,emoji:'🧑',pin:'1234'},
+    {id:'R002',name:'Ana Lim',phone:'09281234567',vehicle:'Yamaha Mio',plate:'DEF-5678',zone:'Midtown',status:'online',rating:4.85,totalTrips:612,totalEarnings:30600,online:true,emoji:'👩',pin:'1234'},
+    {id:'R003',name:'Kevin Santos',phone:'09391234567',vehicle:'Honda Click',plate:'GHI-9012',zone:'East Side',status:'online',rating:4.78,totalTrips:923,totalEarnings:46150,online:true,emoji:'🧔',pin:'1234'},
+    {id:'R004',name:'Rina Vega',phone:'09501234567',vehicle:'Suzuki Skydrive',plate:'JKL-3456',zone:'West Bank',status:'offline',rating:4.88,totalTrips:445,totalEarnings:22250,online:false,emoji:'👱‍♀️',pin:'1234'},
+    {id:'R005',name:'Bong Dela Cruz',phone:'09611234567',vehicle:'Honda Beat',plate:'MNO-7890',zone:'Northgate',status:'offline',rating:4.65,totalTrips:334,totalEarnings:16700,online:false,emoji:'🧑‍🦱',pin:'1234'}
+  ];
+}
+
+// ===== STATE =====
+let currentRider=null;
+let selectedRiderId=null;
+let pendingAlertOrder=null;
+let alertTimer=null;
+let refreshInterval=null;
+let currentTab='dashboard';
+
+// ===== HELPERS =====
+function toast(msg,type='success'){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show '+type;setTimeout(()=>t.className='toast',2800)}
+function formatCurrency(v){return'₱'+v.toLocaleString()}
+function calcEarn(order){return Math.round((order.total||0)*0.25+15)}
+
+// ===== LOGIN =====
+function renderRiderList(){
+  const riders=DB.getRiders();
+  document.getElementById('riderSelectList').innerHTML=riders.map(r=>`
+    <div class="rider-opt ${selectedRiderId===r.id?'selected':''}" onclick="selectRider('${r.id}')">
+      <div class="ro-avatar">${r.emoji}</div>
+      <div><div class="ro-name">${r.name}</div><div class="ro-detail">${r.vehicle} · ${r.zone}</div></div>
+      <div style="margin-left:auto"><span style="background:${r.online?'rgba(0,230,118,.15)':'rgba(255,255,255,.06)'};color:${r.online?'var(--accent)':'var(--muted)'};padding:3px 8px;border-radius:50px;font-size:11px;font-weight:600">${r.online?'Online':'Offline'}</span></div>
+    </div>`).join('');
+}
+
+function selectRider(id){
+  selectedRiderId=id;
+  renderRiderList();
+}
+
+function doLogin(){
+  if(!selectedRiderId){document.getElementById('loginErr').textContent='Please select your rider profile.';return}
+  const pin=document.getElementById('pinInput').value;
+  if(!pin){document.getElementById('loginErr').textContent='Please enter your PIN.';return}
+  const riders=DB.getRiders();
+  const rider=riders.find(r=>r.id===selectedRiderId&&r.pin===pin);
+  if(!rider){document.getElementById('loginErr').textContent='Incorrect PIN. Try 1234 for demo.';return}
+  currentRider=rider;
+  DB.setRiderSession(rider);
+  DB.updateRider(rider.id,{online:true,status:'online'});
+  currentRider={...rider,online:true,status:'online'};
+  startApp();
+}
+
+function doLogout(){
+  if(currentRider)DB.updateRider(currentRider.id,{online:false,status:'offline'});
+  DB.clearRiderSession();
+  currentRider=null;
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('loginScreen').style.display='flex';
+  if(refreshInterval)clearInterval(refreshInterval);
+  renderRiderList();
+}
+
+// ===== START APP =====
+function startApp(){
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('app').classList.add('visible');
+  document.getElementById('tbRiderName').textContent=currentRider.name;
+  updateToggle();
+  renderAllTabs();
+  refreshInterval=setInterval(()=>{
+    renderAllTabs();
+    checkForNewOrders();
+  },4000);
+}
+
+function renderAllTabs(){
+  renderDashboard();
+  renderAvailableOrders();
+  if(currentTab==='history')renderHistory();
+  if(currentTab==='profile')renderProfile();
+}
+
+// ===== TOGGLE ONLINE =====
+function toggleOnline(){
+  currentRider.online=!currentRider.online;
+  currentRider.status=currentRider.online?'online':'offline';
+  DB.updateRider(currentRider.id,{online:currentRider.online,status:currentRider.status});
+  updateToggle();
+  toast(currentRider.online?'You are now Online 🟢':'You are now Offline ⚫',currentRider.online?'success':'warning');
+}
+
+function updateToggle(){
+  const sw=document.getElementById('toggleSw');
+  const lbl=document.getElementById('statusLabel');
+  if(currentRider.online){sw.classList.add('on');lbl.textContent='Online'}
+  else{sw.classList.remove('on');lbl.textContent='Offline'}
+}
+
+// ===== TABS =====
+function switchTab(tab,el){
+  currentTab=tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['dashboard','available','history','profile'].forEach(t=>{
+    document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1)).style.display=t===tab?'block':'none';
+  });
+  if(tab==='history')renderHistory();
+  if(tab==='profile')renderProfile();
+}
+
+// ===== DASHBOARD =====
+function renderDashboard(){
+  const orders=DB.getOrders();
+  const myCompleted=orders.filter(o=>o.riderId===currentRider.id&&o.status==='delivered');
+  const myActive=orders.filter(o=>o.riderId===currentRider.id&&['confirmed','preparing','on_the_way'].includes(o.status));
+  const todayEarn=myCompleted.reduce((s,o)=>s+calcEarn(o),0);
+  const totalTrips=currentRider.totalTrips+(myCompleted.length);
+  const el=document.getElementById('tabDashboard');
+
+  el.innerHTML=`
+    <div class="stats-grid">
+      <div class="stat-card"><div class="sc-icon">💰</div><div class="sc-val" style="color:var(--accent)">${formatCurrency(todayEarn)}</div><div class="sc-lbl">Today's Earnings</div></div>
+      <div class="stat-card"><div class="sc-icon">📦</div><div class="sc-val" style="color:var(--blue)">${myCompleted.length}</div><div class="sc-lbl">Deliveries Today</div></div>
+      <div class="stat-card"><div class="sc-icon">⭐</div><div class="sc-val" style="color:var(--accent2)">${currentRider.rating}</div><div class="sc-lbl">Rating</div></div>
+      <div class="stat-card"><div class="sc-icon">🔥</div><div class="sc-val" style="color:var(--orange)">${totalTrips}</div><div class="sc-lbl">Total Trips</div></div>
+    </div>
+    ${myActive.length>0?renderActiveDelivery(myActive[0]):'<div class="section-card"><div class="card-header"><span class="ch-title">Active Delivery</span></div><div class="empty-state"><div class="icon">🏍️</div><div>No active delivery</div><div style="font-size:13px;margin-top:8px">Check Available Orders tab to accept new orders</div></div></div>'}`;
+}
+
+function renderActiveDelivery(o){
+  const statusMap={confirmed:{label:'Order Confirmed',next:'on_the_way',nextLabel:'📦 Picked Up, Head to Customer',color:'var(--accent2)'},
+    preparing:{label:'Being Prepared',next:'on_the_way',nextLabel:'📦 Picked Up, Head to Customer',color:'var(--blue)'},
+    on_the_way:{label:'On the Way',next:'delivered',nextLabel:'✓ Confirm Delivery',color:'var(--accent)'}};
+  const s=statusMap[o.status]||{label:o.status,color:'var(--muted)'};
+  const earn=calcEarn(o);
+  return`<div class="section-card">
+    <div class="card-header"><span class="ch-title">Active Delivery</span><span class="badge badge-green">● ${s.label}</span></div>
+    <div class="active-delivery">
+      <div class="route-display">
+        <div class="route-pt pickup">📍</div>
+        <div class="route-dash"></div>
+        <div class="route-pt drop">🏠</div>
+      </div>
+      <div class="info-grid">
+        <div class="info-box"><div class="ib-label">Pickup</div><div class="ib-val">${o.restaurantName}</div><div class="ib-sub">Restaurant</div></div>
+        <div class="info-box"><div class="ib-label">Drop-off</div><div class="ib-val">${o.customerName}</div><div class="ib-sub">${o.address}</div></div>
+        <div class="info-box"><div class="ib-label">Order</div><div class="ib-val">#${o.id}</div><div class="ib-sub">${o.items.map(i=>i.qty+'x '+i.name).join(', ').slice(0,40)}</div></div>
+        <div class="info-box"><div class="ib-label">Your Earnings</div><div class="ib-val" style="color:var(--accent)">${formatCurrency(earn)}</div><div class="ib-sub">Payment: ${o.paymentMethod?.toUpperCase()||'COD'}</div></div>
+      </div>
+      <div class="action-row">
+        ${s.next?`<button class="action-btn primary" onclick="updateOrderStatus('${o.id}','${s.next}')">${s.nextLabel}</button>`:''}
+        <button class="action-btn secondary" onclick="toast('Opening navigation...','info')">🗺️ Navigate</button>
+        <button class="action-btn secondary" onclick="callCustomer('${o.customerPhone||''}')">📞 Call Customer</button>
+        <button class="action-btn danger" onclick="reportIssue('${o.id}')">⚠️ Issue</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ===== AVAILABLE ORDERS =====
+function renderAvailableOrders(){
+  const orders=DB.getOrders();
+  const available=orders.filter(o=>!o.riderId&&['confirmed','preparing'].includes(o.status));
+  document.getElementById('availBadgeTab').textContent=available.length;
+  const el=document.getElementById('tabAvailable');
+  if(!currentRider.online){
+    el.innerHTML=`<div class="section-card"><div class="card-header"><span class="ch-title">Available Orders</span></div><div class="empty-state"><div class="icon">⚫</div><div>You are Offline</div><div style="font-size:13px;margin-top:8px">Go online to see available orders</div></div></div>`;
+    return;
+  }
+  el.innerHTML=`<div class="section-card">
+    <div class="card-header"><span class="ch-title">Available Orders</span><span class="badge badge-yellow">${available.length} waiting</span></div>
+    ${available.length?available.map(o=>{
+      const earn=calcEarn(o);
+      return`<div class="order-item" onclick="showOrderAlert('${o.id}')">
+        <span class="oi-num">#${o.id}</span>
+        <div class="oi-info"><div class="oi-rest">${o.restaurantName}</div><div class="oi-addr">📍 ${o.address}</div></div>
+        <div class="oi-right"><div class="oi-earn">${formatCurrency(earn)}</div><div class="oi-dist">${o.items.length} item(s)</div></div>
+      </div>`;
+    }).join(''):`<div class="empty-state"><div class="icon">🎉</div><div>No pending orders</div><div style="font-size:13px;margin-top:8px">All orders assigned! Check back soon.</div></div>`}
+  </div>`;
+}
+
+// ===== ORDER ALERT =====
+function showOrderAlert(orderId){
+  const o=DB.getOrders().find(x=>x.id===orderId);
+  if(!o)return;
+  pendingAlertOrder=o;
+  const earn=calcEarn(o);
+  document.getElementById('alertDetails').innerHTML=`
+    <div class="adr"><span class="adr-l">Order</span><span class="adr-v">#${o.id}</span></div>
+    <div class="adr"><span class="adr-l">From</span><span class="adr-v">${o.restaurantName}</span></div>
+    <div class="adr"><span class="adr-l">To</span><span class="adr-v">${o.address}</span></div>
+    <div class="adr"><span class="adr-l">Items</span><span class="adr-v">${o.items.length}</span></div>
+    <div class="adr"><span class="adr-l">Your Earn</span><span class="adr-v g">${formatCurrency(earn)}</span></div>`;
+  // Reset timer animation
+  const tf=document.getElementById('timerFill');
+  tf.style.animation='none';tf.offsetHeight;tf.style.animation='timerAnim 30s linear forwards';
+  document.getElementById('alertOverlay').classList.add('show');
+  if(alertTimer)clearTimeout(alertTimer);
+  alertTimer=setTimeout(()=>rejectOrder(),30000);
+}
+
+function checkForNewOrders(){
+  if(!currentRider.online)return;
+  const orders=DB.getOrders();
+  const available=orders.filter(o=>!o.riderId&&['confirmed','preparing'].includes(o.status));
+  if(available.length>0&&!document.getElementById('alertOverlay').classList.contains('show')){
+    // Only auto-alert occasionally
+    if(Math.random()<0.1)showOrderAlert(available[0].id);
+  }
+}
+
+function acceptOrder(){
+  if(!pendingAlertOrder)return;
+  clearTimeout(alertTimer);
+  const updated=DB.updateOrder(pendingAlertOrder.id,{riderId:currentRider.id,riderName:currentRider.name,riderVehicle:currentRider.vehicle,riderPhone:currentRider.phone,status:'on_the_way',updatedAt:new Date().toISOString()});
+  document.getElementById('alertOverlay').classList.remove('show');
+  pendingAlertOrder=null;
+  toast('✓ Order accepted! Head to pickup.','success');
+  renderAllTabs();
+  switchTab('dashboard',document.querySelectorAll('.tab')[0]);
+}
+
+function rejectOrder(){
+  clearTimeout(alertTimer);
+  document.getElementById('alertOverlay').classList.remove('show');
+  pendingAlertOrder=null;
+  toast('Order skipped.','warning');
+}
+
+// ===== STATUS UPDATE =====
+function updateOrderStatus(orderId,newStatus){
+  DB.updateOrder(orderId,{status:newStatus,updatedAt:new Date().toISOString()});
+  if(newStatus==='delivered'){
+    const o=DB.getOrders().find(x=>x.id===orderId);
+    const earn=calcEarn(o);
+    toast(`🎉 Delivered! +${formatCurrency(earn)} earned`,'success');
+  } else {
+    toast('Status updated: '+newStatus.replace('_',' '),'success');
+  }
+  renderAllTabs();
+}
+
+// ===== HISTORY =====
+function renderHistory(){
+  const orders=DB.getOrders().filter(o=>o.riderId===currentRider.id&&o.status==='delivered');
+  const el=document.getElementById('tabHistory');
+  const total=orders.reduce((s,o)=>s+calcEarn(o),0);
+  el.innerHTML=`<div class="section-card">
+    <div class="card-header">
+      <span class="ch-title">Delivery History</span>
+      <span style="font-family:'Space Mono';font-size:12px;color:var(--accent)">${formatCurrency(total)} total earned</span>
+    </div>
+    ${orders.length?orders.map(o=>`
+      <div class="hist-item">
+        <div class="hi-left">
+          <div class="hi-id">#${o.id}</div>
+          <div class="hi-rest">${o.restaurantName}</div>
+          <div class="hi-addr">${o.address}</div>
+        </div>
+        <div class="hi-right">
+          <div class="hi-earn">${formatCurrency(calcEarn(o))}</div>
+          <div class="hi-time">${new Date(o.createdAt).toLocaleDateString('en-PH',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</div>
+        </div>
+      </div>`).join(''):`<div class="empty-state"><div class="icon">📭</div><div>No deliveries yet</div><div style="font-size:13px;margin-top:8px">Accept orders to see your history</div></div>`}
+  </div>`;
+}
+
+// ===== EARNINGS CHART =====
+function renderProfile(){
+  const orders=DB.getOrders().filter(o=>o.riderId===currentRider.id&&o.status==='delivered');
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  // Fake weekly data + real orders
+  const baseEarns=[1020,880,1300,950,1480,0,0];
+  orders.forEach(o=>{
+    const d=new Date(o.createdAt).getDay();
+    baseEarns[(d+6)%7]+=calcEarn(o);
+  });
+  const maxE=Math.max(...baseEarns,1);
+  const el=document.getElementById('tabProfile');
+  el.innerHTML=`
+    <div class="section-card">
+      <div class="card-header"><span class="ch-title">Rider Profile</span><span class="badge badge-green">✓ Verified</span></div>
+      <div class="profile-section">
+        <div class="prof-header">
+          <div class="prof-avatar">${currentRider.emoji}</div>
+          <div>
+            <div class="prof-name">${currentRider.name}</div>
+            <div class="prof-id">#${currentRider.id}</div>
+            <div class="rating-badge">⭐ ${currentRider.rating} / 5.0</div>
+          </div>
+        </div>
+        <div class="prof-stats">
+          <div class="ps-box"><div class="ps-val">${currentRider.totalTrips+orders.length}</div><div class="ps-lbl">Total Trips</div></div>
+          <div class="ps-box"><div class="ps-val">${formatCurrency(currentRider.totalEarnings+orders.reduce((s,o)=>s+calcEarn(o),0))}</div><div class="ps-lbl">All Time</div></div>
+          <div class="ps-box"><div class="ps-val">99%</div><div class="ps-lbl">On-time</div></div>
+        </div>
+        <div class="vehicle-box">
+          <div><div class="vb-name">${currentRider.vehicle}</div><div class="vb-plate">PH · ${currentRider.plate}</div></div>
+          <span style="font-size:36px">🏍️</span>
+        </div>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="card-header"><span class="ch-title">Weekly Earnings</span><span style="font-family:'Space Mono';font-size:12px;color:var(--accent)">${formatCurrency(baseEarns.reduce((a,b)=>a+b,0))}</span></div>
+      <div class="chart-area">
+        ${days.map((d,i)=>`
+          <div class="bar-row-h">
+            <div class="bar-day">${d}</div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${(baseEarns[i]/maxE)*100}%;background:${i===4?'var(--accent)':'var(--border)'};color:${i===4?'#000':'var(--muted)'}">${baseEarns[i]>0?'₱'+baseEarns[i]:''}</div>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function callCustomer(phone){
+  if(phone)toast('Calling '+phone+'...','info');
+  else toast('Customer phone not available','warning');
+}
+function reportIssue(id){toast('Issue reported for #'+id,'warning')}
+
+// ===== INIT =====
+function init(){
+  const sess=DB.getRiderSession();
+  if(sess){
+    const rider=DB.getRiders().find(r=>r.id===sess.id);
+    if(rider){currentRider=rider;startApp();return}
+  }
+  renderRiderList();
+}
+init();
+</script>
+</body>
+</html>
